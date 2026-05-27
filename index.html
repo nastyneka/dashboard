@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Director Dashboard",
+  "schemaVersion": 1,
+  "description": "Dashboard quotidiana per Nico: tracker dei 4 progetti (Threads, Epilogo, La Trippa, Presidio), piano settimanale con blocchi palestra/lavoro, lista contatti per fare il film. Tutto modificabile e salvato automaticamente."
+}
+</script>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nico // Director's Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f4f0;
+      --surface: #ffffff;
+      --surface2: #fafaf8;
+      --border: #e5e5e0;
+      --text: #18181a;
+      --text-muted: #6b6b65;
+      --threads: #2563eb;
+      --trippa: #dc2626;
+      --epilogo: #7c3aed;
+      --presidio: #059669;
+      --ad-work: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; padding: 20px; }
+
+    /* HEADER */
+    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
+    .header-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    .header-title span { opacity: 0.3; }
+    .header-right { text-align: right; }
+    .header-date { font-size: 15px; font-weight: 700; }
+    .header-gym { font-size: 11px; margin-top: 3px; font-weight: 600; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 2px solid var(--border); padding-bottom: 0; }
+    .tab { font-size: 11px; font-weight: 700; padding: 6px 14px; cursor: pointer; border-radius: 6px 6px 0 0; color: var(--text-muted); border: 1px solid transparent; border-bottom: none; transition: all .15s; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: -2px; }
+    .tab:hover { color: var(--text); background: var(--surface2); }
+    .tab.active { color: var(--text); background: var(--surface); border-color: var(--border); border-bottom-color: var(--surface); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* SECTION LABEL */
+    .section-label { font-size: 9px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+
+    /* ACTIVE CAMPAIGN BANNER */
+    .campaign-banner { background: #1c1c1e; color: white; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+    .cb-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .cb-badge { font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; background: #d97706; color: white; padding: 3px 9px; border-radius: 20px; }
+    .cb-title { font-size: 18px; font-weight: 800; margin-top: 6px; }
+    .cb-sub { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+    .cb-role { font-size: 13px; font-weight: 700; color: #d97706; margin-top: 4px; }
+    .cb-days { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cb-day { background: rgba(255,255,255,0.08); border-radius: 6px; padding: 8px 12px; flex: 1; min-width: 120px; }
+    .cb-day-date { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.5; }
+    .cb-day-label { font-size: 12px; font-weight: 700; margin-top: 2px; }
+    .cb-day.today { background: rgba(217,119,6,0.25); border: 1px solid rgba(217,119,6,0.4); }
+    .cb-info { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .cb-info-item { font-size: 11px; opacity: 0.65; }
+    .cb-info-item strong { opacity: 1; color: white; }
+
+    /* TODAY STRIP */
+    .today-strip { background: var(--text); color: white; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .today-label { font-size: 9px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-right: 4px; }
+    .today-block { background: rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
+    .today-block .t { font-size: 9px; font-weight: 400; opacity: 0.55; display: block; }
+
+    /* GRIDS */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-bottom: 16px; }
+
+    /* CARD */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+
+    /* PROJECT CARDS */
+    .project-card { border-top: 3px solid #ccc; }
+    .project-card.threads  { border-top-color: var(--threads); }
+    .project-card.trippa   { border-top-color: var(--trippa); }
+    .project-card.epilogo  { border-top-color: var(--epilogo); }
+    .project-card.presidio { border-top-color: var(--presidio); }
+    .proj-name { font-size: 14px; font-weight: 800; margin-bottom: 1px; }
+    .proj-aka  { font-size: 10px; color: var(--text-muted); margin-bottom: 8px; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 20px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+    .b-active { background:#dcfce7; color:#15803d; }
+    .b-dev    { background:#dbeafe; color:#1d4ed8; }
+    .b-todo   { background:#f3f4f6; color:#6b7280; }
+    .proj-desc { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; min-height: 30px; }
+    .proj-meta { font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 6px; }
+    .proj-next-label { font-size: 9px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); margin-top: 6px; margin-bottom: 2px; }
+    .proj-next { font-size: 11px; font-weight: 700; color: var(--text); }
+
+    /* AD WORK - campaign cards */
+    .campaign-card { border-left: 3px solid var(--ad-work); background: var(--surface); border-radius: 0 8px 8px 0; padding: 12px 14px; margin-bottom: 10px; }
+    .cc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .cc-name { font-size: 14px; font-weight: 800; }
+    .cc-status { font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 20px; text-transform: uppercase; }
+    .cc-active { background: #fef3c7; color: #92400e; }
+    .cc-past   { background: #f3f4f6; color: #9ca3af; }
+    .cc-meta { font-size: 11px; color: var(--text-muted); }
+    .cc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* CHECKLIST */
+    .checklist { list-style: none; }
+    .checklist li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+    .checklist li:last-child { border-bottom: none; }
+    .check-box { width: 16px; height: 16px; border: 2px solid var(--border); border-radius: 3px; flex-shrink: 0; cursor: pointer; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+    .check-box.done { background: #15803d; border-color: #15803d; }
+    .check-box.done::after { content: '✓'; color: white; font-size: 10px; font-weight: 800; }
+    .check-text { flex: 1; }
+    .check-text.done { text-decoration: line-through; color: var(--text-muted); }
+    .check-tag { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: #f3f4f6; color: #6b7280; white-space: nowrap; }
+    .add-check-input { width: 100%; border: none; background: var(--surface2); border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: inherit; margin-top: 8px; color: var(--text); outline: none; border: 1px solid var(--border); }
+    .add-check-input:focus { border-color: var(--ad-work); }
+
+    /* EDITABLE */
+    [contenteditable] { outline: none; border-radius: 3px; padding: 1px 2px; margin: -1px -2px; transition: background .15s; }
+    [contenteditable]:hover { background: #efefec; cursor: text; }
+    [contenteditable]:focus { background: #e8f0fe; }
+
+    /* SCHEDULE */
+    .sch-wrap { overflow-x: auto; }
+    .sch-grid { display: grid; grid-template-columns: 44px repeat(6, 1fr); gap: 2px; min-width: 440px; }
+    .sch-th { font-size: 9px; font-weight: 800; text-align: center; padding: 4px 2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .sch-time { font-size: 9px; color: var(--text-muted); text-align: right; padding: 3px 4px 3px 0; padding-top: 5px; }
+    .sch-block { border-radius: 3px; padding: 4px 4px; font-size: 9px; font-weight: 700; text-align: center; min-height: 26px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; letter-spacing: 0.3px; }
+    .s-gym      { background: #fef3c7; color: #92400e; }
+    .s-corpo    { background: #fef9c3; color: #a16207; }
+    .s-threads  { background: #dbeafe; color: #1e40af; }
+    .s-trippa   { background: #fee2e2; color: #991b1b; }
+    .s-epilogo  { background: #ede9fe; color: #5b21b6; }
+    .s-presidio { background: #d1fae5; color: #065f46; }
+    .s-contacts { background: #f3f4f6; color: #374151; }
+    .s-pausa    { background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); }
+    .s-free     { background: var(--surface2); border: 1px dashed var(--border); color: var(--text-muted); }
+    .s-shoot    { background: #1c1c1e; color: #fbbf24; }
+    .s-travel   { background: #374151; color: #d1d5db; }
+
+    /* CONTACTS */
+    .ctable { width: 100%; border-collapse: collapse; }
+    .ctable th { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); padding: 5px 7px; border-bottom: 2px solid var(--border); text-align: left; }
+    .ctable td { padding: 7px 7px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .ctable tr:last-child td { border-bottom: none; }
+    .c-name { font-weight: 700; font-size: 13px; }
+    .c-sub  { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+    .c-dot  { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:3px; vertical-align:middle; }
+    .p-high { color:#dc2626; font-weight:800; font-size:9px; text-transform:uppercase; letter-spacing:.5px; }
+    .p-med  { color:#d97706; font-weight:800; font-size:9px; text-transform:uppercase; letter-spacing:.5px; }
+    .p-low  { color:#9ca3af; font-weight:800; font-size:9px; text-transform:uppercase; letter-spacing:.5px; }
+    .del-btn { opacity:0; cursor:pointer; color:#dc2626; font-size:13px; padding:2px 5px; transition:opacity .15s; }
+    tr:hover .del-btn { opacity: 1; }
+
+    /* STATUS BADGES */
+    .st { display:inline-block; font-size:8px; font-weight:800; padding:2px 6px; border-radius:10px; text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; }
+    .st-urgente  { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }
+    .st-inviato  { background:#dbeafe; color:#1d4ed8; }
+    .st-incontro { background:#d1fae5; color:#065f46; }
+    .st-attivare { background:#fef3c7; color:#92400e; }
+    .st-standby  { background:#f3f4f6; color:#9ca3af; }
+
+    /* URGENTE ALERT */
+    .urgente-alert { background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:8px 12px; margin-bottom:10px; font-size:11px; color:#b91c1c; font-weight:700; display:flex; align-items:center; gap:6px; }
+
+    /* CONTACTS FILTER */
+    .ct-filters { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px; }
+    .ct-filter { font-size:9px; font-weight:700; padding:3px 8px; border-radius:10px; cursor:pointer; border:1px solid var(--border); background:var(--surface2); color:var(--text-muted); transition:all .15s; text-transform:uppercase; letter-spacing:.5px; }
+    .ct-filter.active { background:var(--text); color:white; border-color:var(--text); }
+    .ct-filter:hover:not(.active) { background:var(--bg); }
+
+    .add-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); background: var(--surface2); border: 1px dashed var(--border); border-radius: 6px; padding: 5px 12px; cursor: pointer; margin-top: 8px; transition: all .15s; font-family: inherit; }
+    .add-btn:hover { color: var(--text); border-color: var(--text-muted); background: var(--bg); }
+
+    .footer { font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 14px; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="header-title">NICO <span>//</span> DIRECTOR'S DASHBOARD</div>
+  </div>
+  <div class="header-right">
+    <div class="header-date" id="hdr-date">—</div>
+    <div class="header-gym" id="hdr-gym">—</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('tab-home')">🎬 Regia</div>
+  <div class="tab" onclick="switchTab('tab-ad')">🎭 AD — Campagne</div>
+  <div class="tab" onclick="switchTab('tab-vita')">🏠 Vita</div>
+</div>
+
+<!-- ===================== TAB: REGIA ===================== -->
+<div id="tab-home" class="tab-panel active">
+
+  <!-- TODAY STRIP -->
+  <div class="today-strip" id="today-strip">
+    <span class="today-label">Oggi</span>
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="section-label">Progetti in sviluppo</div>
+  <div class="grid-4" id="projects-grid"></div>
+
+  <!-- SCHEDULE + CONTACTS -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-label">Routine settimanale</div>
+      <div class="sch-wrap">
+        <div class="sch-grid" id="sch-grid"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label">Contatti — fare il film</div>
+      <div id="urgente-alert"></div>
+      <div class="ct-filters">
+        <div class="ct-filter active" onclick="filterContacts('all',this)">Tutti</div>
+        <div class="ct-filter" onclick="filterContacts('urgente',this)">🔴 Urgente</div>
+        <div class="ct-filter" onclick="filterContacts('inviato',this)">📨 Inviato</div>
+        <div class="ct-filter" onclick="filterContacts('incontro',this)">🤝 Incontro</div>
+        <div class="ct-filter" onclick="filterContacts('attivare',this)">⏳ Da attivare</div>
+        <div class="ct-filter" onclick="filterContacts('standby',this)">💤 Stand-by</div>
+      </div>
+      <table class="ctable">
+        <thead><tr><th>Nome</th><th>Prog.</th><th>Azione / Nota</th><th>Status</th><th>Pri.</th><th></th></tr></thead>
+        <tbody id="ctbody"></tbody>
+      </table>
+      <button class="add-btn" onclick="addContact()">+ Aggiungi contatto</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== TAB: AD WORK ===================== -->
+<div id="tab-ad" class="tab-panel">
+
+  <!-- ACTIVE CAMPAIGN BANNER -->
+  <div class="campaign-banner" id="active-campaign-banner">
+    <div class="cb-top">
+      <div>
+        <div class="cb-badge">🎬 Campagna in corso</div>
+        <div class="cb-title">Ferragamo FW26</div>
+        <div class="cb-sub">AMZ26-19 · Amazed By SRL · Villa Albera, Salvirola (CR)</div>
+        <div class="cb-role">Ruolo: 1st AD — Video</div>
+      </div>
+    </div>
+    <div class="cb-days" id="campaign-days"></div>
+    <div class="cb-info">
+      <div class="cb-info-item"><strong>Director</strong> Johnny Dufort</div>
+      <div class="cb-info-item"><strong>DOP</strong> Korsshan Schlauer</div>
+      <div class="cb-info-item"><strong>1st AC</strong> Silvio Bersani</div>
+      <div class="cb-info-item"><strong>Gaffer</strong> Fabio Bonizzoni</div>
+      <div class="cb-info-item"><strong>Unit Mgr</strong> Lorenzo Croci +39 333.4595310</div>
+      <div class="cb-info-item"><strong>Hotel</strong> Tivoli President Milano Hotel, Largo Augusto 10, Milano</div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-label">To-do — Ferragamo FW26</div>
+      <ul class="checklist" id="campaign-checklist"></ul>
+      <input class="add-check-input" placeholder="+ Aggiungi task..." onkeydown="addCheckItem(event)" />
+    </div>
+
+    <div class="card">
+      <div class="section-label">Campagne precedenti</div>
+      <div class="cc-row">
+        <div class="campaign-card">
+          <div class="cc-header">
+            <div class="cc-name">D&G Light Blue</div>
+            <span class="cc-status cc-past">Completata</span>
+          </div>
+          <div class="cc-meta">Video · 1st AD</div>
+        </div>
+        <div class="campaign-card">
+          <div class="cc-header">
+            <div class="cc-name">Gucci × Adidas</div>
+            <span class="cc-status cc-past">Completata</span>
+          </div>
+          <div class="cc-meta">Video · 1st AD</div>
+        </div>
+        <div class="campaign-card">
+          <div class="cc-header">
+            <div class="cc-name">Valentino Eyewear</div>
+            <span class="cc-status cc-past">Completata</span>
+          </div>
+          <div class="cc-meta">Video · 1st AD</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== TAB: VITA ===================== -->
+<div id="tab-vita" class="tab-panel">
+
+  <div class="grid-2" style="align-items:start;">
+
+    <!-- LEA -->
+    <div class="card" style="border-top:3px solid #ec4899;">
+      <div class="section-label" style="color:#be185d;">👧 Lea</div>
+      <div id="lea-next" style="margin-bottom:14px;"></div>
+
+      <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:8px;">Prossimi giorni con te</div>
+      <div id="lea-upcoming" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+
+      <div style="background:#fdf2f8;border-radius:6px;padding:10px 12px;font-size:11px;">
+        <div style="font-weight:800;color:#be185d;margin-bottom:4px;">📋 Schema ricorrente</div>
+        <div style="color:var(--text-muted);line-height:1.7;">
+          <span style="font-weight:700;color:var(--text);">Mercoledì</span> ogni settimana (giorno da comunicare la domenica prima se cambia)<br>
+          <span style="font-weight:700;color:var(--text);">Weekend alterni</span> — prossimo: 30–31 maggio
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:4px;">Note</div>
+        <div contenteditable="true" id="lea-notes" onblur="saveLeaNotes()" style="font-size:11px;min-height:32px;background:var(--surface2);border-radius:5px;padding:7px 10px;border:1px solid var(--border);">Mer 27 mag — Nico a Milano (Ferragamo), Lea con la nonna.</div>
+      </div>
+    </div>
+
+    <!-- FINANZE -->
+    <div class="card" style="border-top:3px solid #0ea5e9;">
+      <div class="section-label" style="color:#0369a1;">💶 Finanze — aggiornato al 25 maggio 2026</div>
+
+      <!-- SALDO ALERT -->
+      <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#b91c1c;">⚠️ Saldo operativo ora</div>
+          <div style="font-size:22px;font-weight:800;color:#b91c1c;">€225,29</div>
+          <div style="font-size:10px;color:#b91c1c;">Conto quasi a zero — attendi entrate del 3/6</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#15803d;">In arrivo (entro 3/6)</div>
+          <div style="font-size:18px;font-weight:800;color:#15803d;">+€7.000</div>
+          <div style="font-size:10px;color:var(--text-muted);">MAI Valentino €4k + Ferragamo €3k</div>
+        </div>
+      </div>
+
+      <!-- KPI strip storico -->
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:6px;">Storico gen–mag 2026</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">
+        <div style="background:#f0f9ff;border-radius:6px;padding:8px 10px;text-align:center;">
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#0369a1;">Entrate</div>
+          <div style="font-size:15px;font-weight:800;color:#0369a1;">€43.480</div>
+          <div style="font-size:9px;color:var(--text-muted);">tutti i conti</div>
+        </div>
+        <div style="background:#fef2f2;border-radius:6px;padding:8px 10px;text-align:center;">
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#b91c1c;">Uscite</div>
+          <div style="font-size:15px;font-weight:800;color:#b91c1c;">€45.903</div>
+          <div style="font-size:9px;color:var(--text-muted);">tutti i conti</div>
+        </div>
+        <div style="background:#fef2f2;border-radius:6px;padding:8px 10px;text-align:center;">
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#b91c1c;">Netto</div>
+          <div style="font-size:15px;font-weight:800;color:#b91c1c;">-€2.423</div>
+          <div style="font-size:9px;color:var(--text-muted);">in rosso YTD</div>
+        </div>
+      </div>
+
+      <!-- Monthly bars -->
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:8px;">Mese per mese</div>
+      <div id="fin-bars" style="display:flex;flex-direction:column;gap:5px;margin-bottom:14px;"></div>
+
+      <!-- CASHFLOW FUTURO -->
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:8px;">Proiezione cashflow</div>
+      <div id="fin-cashflow" style="display:flex;flex-direction:column;gap:3px;margin-bottom:14px;"></div>
+
+      <!-- DEBITI -->
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:6px;">Debiti / bollette da pagare</div>
+      <div id="fin-debiti" style="display:flex;flex-direction:column;gap:3px;margin-bottom:14px;"></div>
+
+      <!-- Budget categorie -->
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:6px;">Budget maggio — stato categorie</div>
+      <div id="fin-cats" style="display:flex;flex-direction:column;gap:3px;margin-bottom:14px;"></div>
+
+      <!-- Income sources -->
+      <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:6px;">Clienti / fonti lavoro YTD</div>
+      <div style="font-size:11px;display:flex;flex-direction:column;gap:3px;" id="fin-clients"></div>
+
+      <div style="margin-top:10px;background:#fef9c3;border-radius:6px;padding:8px 10px;font-size:11px;">
+        <strong>📌 Costi fissi mensili:</strong> Affitto €1.800 + Lea €850 + abbonamenti €271 + sigarette €138 + internet €80 = <strong>~€3.139/mese inamovibili</strong><br>
+        <strong>🚨 Da agosto in poi</strong> senza nuove entrate AD il conto va in rosso. Settembre proiettato: <strong>-€7.615</strong>. Priorità: trovare lavoro AD per luglio/agosto.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">Clicca su qualsiasi testo per modificarlo · tutto viene salvato automaticamente</div>
+
+<script>
+// ============================================================
+// DEFAULTS
+// ============================================================
+const PROJECTS_DEF = [
+  { id:'threads', name:'THREADS', aka:'Legàmi (it.) · con Jai Fournier', cc:'threads', badge:'Sceneggiatura', bc:'b-active', desc:'Thriller internazionale su isola caraibica. Script Blue Rev – 23 Mar 2026.', meta:'Script: Blue Rev · Mar 2026', next:'Trovare produttore / agente internazionale' },
+  { id:'epilogo', name:'EPILOGO', aka:'Corto completato + lungo WIP', cc:'epilogo', badge:'Low budget', bc:'b-dev', desc:'Psicosi, allucinazioni, identità. Corto finito. Lungo: si fa a costo zero con amico DOP e conoscenze.', meta:'Corto: completato · Lungo: produzione low budget', next:'Trovare DOP amico e definire cast/crew' },
+  { id:'trippa', name:'LA TRIPPA', aka:'con Jai & Sandro Donnici', cc:'trippa', badge:'Sviluppo avanzato', bc:'b-active', desc:'Commedia italiana, 8ª stesura. Jean Paul Bosco (IPC) coinvolto: vuole sentire Lucky Red come distributore e valuta riscrittura con Adriano Candiago.', meta:'Script: 8ª stesura · con Jai-Sandro · JPC attivo', next:'Aspettare feedback JPC su Lucky Red + materiale da leggere' },
+  { id:'presidio', name:'PRESIDIO', aka:'da definire', cc:'presidio', badge:'In circolo', bc:'b-dev', desc:'Mandato ad Annamaria Chierici (Mediaset) per una prima valutazione.', meta:'Inviato a Chierici', next:'Attendere feedback Chierici' }
+];
+
+const CONTACTS_DEF = [
+  // URGENTE
+  { id:1,  name:'Sophia Gibber',            sub:'',                    project:'THREADS',   role:'Ha risposto — vuole numero e mail. INVIARE MATERIALE subito.',         prio:'ALTA', status:'urgente' },
+  // MATERIALE INVIATO — in attesa
+  { id:2,  name:'Roberto Malerba',          sub:'',                    project:'THREADS',   role:'Mail con deck + script inviata. WhatsApp ancora da fare.',             prio:'ALTA', status:'inviato' },
+  { id:3,  name:'Matteo Leurini',           sub:'',                    project:'THREADS',   role:'Deck + script inviati, sta leggendo.',                                 prio:'ALTA', status:'inviato' },
+  { id:4,  name:'Cristiana Massaro',        sub:'',                    project:'THREADS',   role:'Deck + script inviati, legge nel weekend.',                            prio:'ALTA', status:'inviato' },
+  { id:5,  name:'Serena Tateo',             sub:'Lotus Production LA', project:'THREADS',   role:'Ha risposto! Deck + script inviati. Call confermata settimana 8 giu, 17:30 — giorno da confermare. In CC: Lorenzo Fortin (fortin@lotusproduction.it).',  prio:'ALTA', status:'incontro' },
+  { id:6,  name:'Maria Panicucci',          sub:'Bibi Film',           project:'THREADS',   role:'Materiale fisico inviato.',                                            prio:'ALTA', status:'inviato' },
+  { id:7,  name:'Ludovico Purgatori',       sub:'AlterEgo',            project:'THREADS',   role:'Mail + WhatsApp inviati.',                                             prio:'ALTA', status:'inviato' },
+  { id:8,  name:'Ariella',                  sub:'TNA',                 project:'THREADS',   role:'Informata, mail inviata. Chiamata fatta — tiepida.',                   prio:'MED',  status:'inviato' },
+  // INCONTRO AVUTO
+  { id:9,  name:'Jean Paul Bosco',          sub:'IPC (agente/amico)',  project:'LA TRIPPA', role:'Incontrato. Vuole sentire Lucky Red (distrib.). Valuta riscrittura con Candiago. Manderà cose da leggere a Nico.',  prio:'ALTA', status:'incontro' },
+  // INCONTRO — LA TRIPPA via JPC
+  { id:20, name:'Lucky Red',                sub:'distributore',        project:'LA TRIPPA', role:'Suggerito da JPC come distributore — JPC li sentirà. Follow-up tramite lui.',                                      prio:'ALTA', status:'attivare' },
+  { id:21, name:'Adriano Candiago',         sub:'assistito di JPC',    project:'LA TRIPPA', role:'JPC valuta riscrittura del copione con lui. In attesa che JPC proponga.',                                           prio:'MED',  status:'attivare' },
+  // PRESIDIO
+  { id:22, name:'Annamaria Chierici',       sub:'Mediaset (PRESIDIO)', project:'PRESIDIO',  role:'Sta leggendo lo script — si farà sentire appena finito.',                                                           prio:'MED',  status:'inviato' },
+  // DA ATTIVARE
+  { id:10, name:'Tommaso Bertani',          sub:'',                    project:'THREADS',   role:'Canale verso Léa Seydoux — solo come tramite, non come produttore.',   prio:'MED',  status:'attivare' },
+  { id:11, name:'Raffaella Leone',          sub:'tramite madre',       project:'THREADS',   role:'Contatto da attivare tramite tua madre.',                              prio:'MED',  status:'attivare' },
+  { id:12, name:'Esteban Lopez Uribe',      sub:'',                    project:'THREADS',   role:'Riaprire con messaggio breve — 1 anno di silenzio.',                   prio:'MED',  status:'attivare' },
+  { id:13, name:'Fabio Massimo Dell\'Orco', sub:'',                    project:'THREADS',   role:'Non ancora contattato.',                                               prio:'LOW',  status:'attivare' },
+  { id:14, name:'Christo Morse',            sub:'',                    project:'THREADS',   role:'Non ancora contattato.',                                               prio:'LOW',  status:'attivare' },
+  { id:15, name:'Milena Canonero',          sub:'',                    project:'THREADS',   role:'Wild card — timing da valutare con cura.',                             prio:'LOW',  status:'attivare' },
+  { id:16, name:'Moira',                    sub:'TNA',                 project:'THREADS',   role:'Quando il pacchetto è più solido.',                                    prio:'LOW',  status:'attivare' },
+  // STAND-BY / ESCLUSI
+  { id:17, name:'Carlotta Galleni',         sub:'Lotus Production',    project:'THREADS',   role:'Profilo sbagliato — mainstream italiano commerciale.',                 prio:'LOW',  status:'standby' },
+  { id:18, name:'Samantha Antonicola',      sub:'Rai Cinema',          project:'THREADS',   role:'Prematura — fase produzione.',                                         prio:'LOW',  status:'standby' },
+  { id:19, name:'Annamaria Chierici',       sub:'Mediaset',            project:'THREADS',   role:'Story editor TV commerciale. Ha generato il contatto Tateo.',          prio:'LOW',  status:'standby' },
+];
+
+const CHECKLIST_DEF = [
+  { id:1,  text:'⚠️ VERIFICARE location: schedule dice "Collegiale, Milan", email produzione dice "Villa Albera, Salvirola CR" — chiarire con Lorenzo Croci', done:false, tag:'URGENTE' },
+  { id:2,  text:'Chiedere lista materiale video a produzione (ancora mancante)', done:false, tag:'Produzione' },
+  { id:3,  text:'Confermare DIT Daniele Regio (TBC)', done:false, tag:'Crew' },
+  { id:4,  text:'Confermare pernotto hotel — Tivoli President Milano Hotel, Largo Augusto 10', done:false, tag:'Logistica' },
+  { id:5,  text:'Allinearsi con Korsshan Schlauer (DOP) su setup camera video + lenti', done:false, tag:'Preprod' },
+  { id:6,  text:'Walkthrough schedule shot-per-shot con Johnny Dufort', done:false, tag:'Preprod' },
+  { id:7,  text:'Coordinarsi con Baron & Baron (styling) sui look changes: Anok 59→01→19, Vittoria 40→09, Thibaud 22→41', done:false, tag:'Preprod' },
+  { id:8,  text:'Confermare 2 sedie HMU parallele pronte per 07:00 (Anok + Vittoria)', done:false, tag:'Set' },
+  { id:9,  text:'Ricevere reference images approvate da Dufort / Baron & Baron', done:false, tag:'Preprod' },
+  { id:10, text:'Pianificare still life mercoledì 27 (prep day): Varina (Shot 2b) + Pump (Shot 3b) + Cara bag (Shot 7b)', done:false, tag:'Mer 27' },
+  { id:11, text:'Confermare Steadicam Luca Sportelli — disponibilità e setup', done:false, tag:'Crew' },
+  { id:12, text:'Chiamata con Key Grip Mimmo Lovisi su rig e movimenti camera video', done:false, tag:'Preprod' },
+];
+
+const SCHEDULE_ROWS = [
+  { time:'07:00', blocks:['gym','gym','corpo','gym','gym','corpo'] },
+  { time:'08:30', blocks:['gym','gym','corpo','gym','gym','corpo'] },
+  { time:'10:00', blocks:['threads','trippa','threads','epilogo','presidio','threads'] },
+  { time:'11:30', blocks:['threads','trippa','epilogo','epilogo','presidio','free'] },
+  { time:'13:00', blocks:['pausa','pausa','pausa','pausa','pausa','pausa'] },
+  { time:'15:00', blocks:['contacts','epilogo','contacts','trippa','contacts','free'] },
+  { time:'17:00', blocks:['threads','trippa','epilogo','presidio','contacts','free'] },
+];
+
+const DAY_PLANS = {
+  1:{ gym:'💪 Palestra', blocks:[{t:'07:00–09:00',l:'💪 Palestra'},{t:'10:00–13:00',l:'🎬 THREADS'},{t:'15:00–17:00',l:'📞 Contatti film'},{t:'17:00–19:00',l:'🎬 THREADS'}]},
+  2:{ gym:'💪 Palestra', blocks:[{t:'07:00–09:00',l:'💪 Palestra'},{t:'10:00–13:00',l:'🎬 LA TRIPPA'},{t:'15:00–17:00',l:'🎬 EPILOGO'},{t:'17:00–19:00',l:'🎬 LA TRIPPA'}]},
+  3:{ gym:'🏃 Corpo libero + tapis', blocks:[{t:'07:00–08:00',l:'🏃 Corpo lib. + tapis'},{t:'09:00–13:00',l:'🎬 THREADS'},{t:'15:00–17:00',l:'📞 Contatti film'},{t:'17:00–19:00',l:'🎬 EPILOGO'}]},
+  4:{ gym:'💪 Palestra', blocks:[{t:'07:00–09:00',l:'💪 Palestra'},{t:'10:00–13:00',l:'🎬 EPILOGO'},{t:'15:00–17:00',l:'🎬 LA TRIPPA'},{t:'17:00–19:00',l:'🎬 PRESIDIO'}]},
+  5:{ gym:'💪 Palestra', blocks:[{t:'07:00–09:00',l:'💪 Palestra'},{t:'10:00–13:00',l:'🎬 PRESIDIO'},{t:'15:00–17:00',l:'📞 Contatti'},{t:'17:00–19:00',l:'📧 Email follow-up'}]},
+  6:{ gym:'🏃 Corpo libero + tapis', blocks:[{t:'08:00–09:00',l:'🏃 Corpo lib. + tapis'},{t:'10:00–13:00',l:'🎬 Progetto libero'},{t:'15:00–17:00',l:'📖 Lettura / ricerca'}]},
+  0:{ gym:'☀️ Riposo', blocks:[{t:'tutto il giorno',l:'☀️ Riposo — ricarica'}]},
+};
+
+// Ferragamo shoot week (starts Martedì 26)
+const FERRAGAMO_DAYS = [
+  { date:'Mar 26 mag', label:'🚂 Treno + Location Scout con Johnny', isShoot: false },
+  { date:'Mer 27 mag', label:'🎥 Fitting + Tech Recce + Still Life', isShoot: true },
+  { date:'Gio 28 mag', label:'🎥 SHOOT — Main + Collateral', isShoot: true },
+];
+
+const MONTHS_IT = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const DAYS_IT   = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+const PCOLS = { THREADS:'#2563eb','LA TRIPPA':'#dc2626', EPILOGO:'#7c3aed', PRESIDIO:'#059669' };
+
+// ============================================================
+// STATE
+// ============================================================
+function loadState() {
+  try { const s = localStorage.getItem('nico_dash_v4'); if (s) return JSON.parse(s); } catch(e){}
+  return { projects: JSON.parse(JSON.stringify(PROJECTS_DEF)), contacts: JSON.parse(JSON.stringify(CONTACTS_DEF)), checklist: JSON.parse(JSON.stringify(CHECKLIST_DEF)) };
+}
+function saveState() { localStorage.setItem('nico_dash_v4', JSON.stringify({ projects: curProj, contacts: curCont, checklist: curCheck })); }
+let { projects: curProj, contacts: curCont, checklist: curCheck } = loadState();
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const idx = ['tab-home','tab-ad','tab-vita'].indexOf(id);
+  if (idx >= 0) document.querySelectorAll('.tab')[idx].classList.add('active');
+}
+
+// ============================================================
+// LEA
+// ============================================================
+const LEA_WEEKEND_REF = new Date('2026-05-30');
+const LEA_EXCEPTIONS = ['2026-05-27'];
+
+function isHisWeekend(sat) {
+  const msPerWeek = 7 * 24 * 3600 * 1000;
+  const diff = Math.round((sat - LEA_WEEKEND_REF) / msPerWeek);
+  return diff >= 0 && diff % 2 === 0;
+}
+
+function getNextLeaDays(n) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const results = [];
+  const d = new Date(today);
+  while (results.length < n) {
+    const dow = d.getDay();
+    const iso = d.toISOString().slice(0,10);
+    const isException = LEA_EXCEPTIONS.includes(iso);
+    if (dow === 3 && !isException) {
+      results.push({ date: new Date(d), type: 'week', label:'🗓 Mercoledì' });
+    } else if (dow === 6 && isHisWeekend(d)) {
+      const sun = new Date(d); sun.setDate(d.getDate()+1);
+      results.push({ date: new Date(d), endDate: sun, type: 'weekend', label:'🌙 Weekend' });
+    }
+    d.setDate(d.getDate() + 1);
+    if (d - today > 90 * 24 * 3600 * 1000) break;
+  }
+  return results;
+}
+
+function formatLeaDate(d, end) {
+  const days = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  const months = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((d - today) / (24*3600*1000));
+  let when = diff === 0 ? 'Oggi' : diff === 1 ? 'Domani' : `fra ${diff} giorni`;
+  let dateStr = `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+  if (end) dateStr += ` – ${days[end.getDay()]} ${end.getDate()} ${months[end.getMonth()]}`;
+  return { when, dateStr };
+}
+
+function renderLea() {
+  const upcoming = getNextLeaDays(5);
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  const next = upcoming[0];
+  const nextEl = document.getElementById('lea-next');
+  if (next && nextEl) {
+    const { when, dateStr } = formatLeaDate(next.date, next.endDate);
+    nextEl.innerHTML = `<div style="background:#fdf2f8;border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:11px;color:#be185d;font-weight:700;">${next.label === '🗓 Mercoledì' ? 'Prossimo giorno infrasettimanale' : 'Prossimo weekend'}</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px;">${dateStr}</div>
+      </div>
+      <div style="font-size:13px;font-weight:800;color:#be185d;background:white;border-radius:6px;padding:4px 10px;">${when}</div>
+    </div>`;
+  }
+
+  const listEl = document.getElementById('lea-upcoming');
+  if (listEl) {
+    listEl.innerHTML = upcoming.map(ev => {
+      const { when, dateStr } = formatLeaDate(ev.date, ev.endDate);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--surface2);border-radius:5px;border-left:3px solid #ec4899;">
+        <div style="font-size:11px;">${ev.label} &nbsp;<span style="font-weight:700;">${dateStr}</span></div>
+        <div style="font-size:10px;color:#be185d;font-weight:700;">${when}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ============================================================
+// FINANZE
+// ============================================================
+const FIN_DATA = {
+  months: [
+    { name:'Gen', income:12748, expenses:8028  },
+    { name:'Feb', income:12568, expenses:7665  },
+    { name:'Mar', income:4068,  expenses:6753  },
+    { name:'Apr', income:9747,  expenses:8615  },
+    { name:'Mag', income:3560,  expenses:3967, partial:true },
+  ],
+  cashflow: [
+    { date:'25/05 (ora)',  saldo:225,    color:'#b91c1c', note:'Saldo operativo attuale' },
+    { date:'26/05–01/06', saldo:-275,   color:'#b91c1c', note:'Budget vita -€500 → minimo critico' },
+    { date:'03/06',       saldo:6725,   color:'#15803d', note:'MAI Valentino €4k + Ferragamo €3k in entrata' },
+    { date:'04–05/06',    saldo:2514,   color:'#d97706', note:'ACEA €911 + Mingo €500 + Affitto €1.800 + Lea €1.000' },
+    { date:'30/06',       saldo:8751,   color:'#15803d', note:'MAI Chase €5k + MAI Fendi €4k in entrata' },
+    { date:'31/08',       saldo:-2326,  color:'#b91c1c', note:'Nessuna entrata prevista lug–ago' },
+    { date:'30/09',       saldo:-7615,  color:'#b91c1c', note:'⚠️ Proiezione senza nuovo lavoro AD' },
+  ],
+  debiti: [
+    { name:'ACEA Gas (scaduto)',       amount:406.06, urgent:true,  when:'Appena arriva 3/6' },
+    { name:'ACEA Luce (scaduta)',      amount:187.74, urgent:true,  when:'Appena arriva 3/6' },
+    { name:'ACEA Acqua (conguaglio)', amount:317.17, urgent:true,  when:'Appena arriva 3/6' },
+    { name:'Mingo — acconto',         amount:500,    urgent:true,  when:'Appena arriva 3/6' },
+    { name:'Mingo — saldo rimanente', amount:300,    urgent:false, when:'Quando possibile' },
+  ],
+  budgetCats: [
+    { name:'Ristoranti', budget:500, spesa:763 },
+    { name:'Contanti',   budget:200, spesa:626 },
+    { name:'Spesa alim.',budget:550, spesa:691 },
+    { name:'Shopping',   budget:250, spesa:484 },
+    { name:'Abbonamenti',budget:271, spesa:347 },
+    { name:'Bar',        budget:200, spesa:252 },
+    { name:'Trasporti',  budget:250, spesa:321 },
+    { name:'Salute',     budget:250, spesa:174 },
+  ],
+  clients: [
+    { name:'MAI ITALY SRL',       total:16709, months:'Feb + Apr + Mag' },
+    { name:'247 MILAN SRL',       total:4750,  months:'Gen' },
+    { name:'GASSMANN JACOPO',     total:3300,  months:'Gen + Feb' },
+    { name:'LUMEN LAB S.R.L.',    total:3468,  months:'Mar' },
+    { name:'FERRANTE ANDREA',     total:2200,  months:'Feb' },
+    { name:'CIAOVINTAGE S.R.L.',  total:300,   months:'Apr' },
+    { name:'ERCOLE NICOLETTA',    total:300,   months:'Mar' },
+  ]
+};
+
+function renderFinanze() {
+  // Barre mensili
+  const maxAmt = Math.max(...FIN_DATA.months.map(m => Math.max(m.income, m.expenses)));
+  const barsEl = document.getElementById('fin-bars');
+  if (barsEl) {
+    barsEl.innerHTML = FIN_DATA.months.map(m => {
+      const net = m.income - m.expenses;
+      const netColor = net >= 0 ? '#15803d' : '#b91c1c';
+      const netSign = net >= 0 ? '+' : '';
+      const incW = Math.round((m.income / maxAmt) * 100);
+      const expW = Math.round((m.expenses / maxAmt) * 100);
+      return `<div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;margin-bottom:2px;">
+          <span>${m.name}${m.partial?' <span style="font-size:8px;font-weight:400;color:var(--text-muted);">(parziale)</span>':''}</span>
+          <span style="color:${netColor};font-size:9px;">${netSign}€${Math.abs(net).toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:0})}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <div style="display:flex;align-items:center;gap:4px;">
+            <div style="width:28px;font-size:8px;color:#0369a1;">IN</div>
+            <div style="flex:1;background:#e0f2fe;border-radius:2px;height:8px;">
+              <div style="width:${incW}%;background:#0369a1;height:100%;border-radius:2px;"></div>
+            </div>
+            <div style="width:48px;text-align:right;font-size:9px;color:#0369a1;">€${Math.round(m.income/1000*10)/10}k</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <div style="width:28px;font-size:8px;color:#b91c1c;">OUT</div>
+            <div style="flex:1;background:#fee2e2;border-radius:2px;height:8px;">
+              <div style="width:${expW}%;background:#b91c1c;height:100%;border-radius:2px;"></div>
+            </div>
+            <div style="width:48px;text-align:right;font-size:9px;color:#b91c1c;">€${Math.round(m.expenses/1000*10)/10}k</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Cashflow timeline
+  const cfEl = document.getElementById('fin-cashflow');
+  if (cfEl) {
+    const maxAbs = Math.max(...FIN_DATA.cashflow.map(c => Math.abs(c.saldo)));
+    cfEl.innerHTML = FIN_DATA.cashflow.map(c => {
+      const isNeg = c.saldo < 0;
+      const pct = Math.round((Math.abs(c.saldo) / maxAbs) * 100);
+      const fmt = (isNeg ? '−' : '+') + '€' + Math.abs(c.saldo).toLocaleString('it-IT');
+      return `<div style="display:flex;align-items:center;gap:6px;">
+        <div style="width:70px;font-size:9px;font-weight:700;color:var(--text-muted);white-space:nowrap;">${c.date}</div>
+        <div style="flex:1;background:#f3f4f6;border-radius:2px;height:12px;">
+          <div style="width:${pct}%;background:${c.color};height:100%;border-radius:2px;opacity:0.85;"></div>
+        </div>
+        <div style="width:58px;text-align:right;font-size:10px;font-weight:800;color:${c.color};">${fmt}</div>
+      </div>
+      <div style="font-size:9px;color:var(--text-muted);margin:1px 0 5px 76px;">${c.note}</div>`;
+    }).join('');
+  }
+
+  // Debiti
+  const debEl = document.getElementById('fin-debiti');
+  if (debEl) {
+    const total = FIN_DATA.debiti.reduce((s,d) => s + d.amount, 0);
+    debEl.innerHTML = FIN_DATA.debiti.map(d => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:${d.urgent?'#fef2f2':'var(--surface2)'};border-radius:4px;border-left:2px solid ${d.urgent?'#dc2626':'#9ca3af'};">
+        <div>
+          <span style="font-weight:700;font-size:11px;">${d.name}</span>
+          <span style="font-size:9px;color:var(--text-muted);margin-left:6px;">${d.when}</span>
+        </div>
+        <span style="font-weight:800;font-size:11px;color:${d.urgent?'#dc2626':'#6b7280'};">€${d.amount.toLocaleString('it-IT')}</span>
+      </div>`).join('')
+      + `<div style="text-align:right;font-size:10px;font-weight:800;color:#b91c1c;margin-top:4px;">Totale: €${total.toLocaleString('it-IT')}</div>`;
+  }
+
+  // Budget categorie maggio
+  const catsEl = document.getElementById('fin-cats');
+  if (catsEl) {
+    catsEl.innerHTML = FIN_DATA.budgetCats.map(c => {
+      const over = c.spesa > c.budget;
+      const barW = Math.min(Math.round((c.spesa / c.budget) * 100), 100);
+      return `<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+        <div style="width:80px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+        <div style="flex:1;background:#f3f4f6;border-radius:2px;height:8px;">
+          <div style="width:${barW}%;background:${over?'#dc2626':'#15803d'};height:100%;border-radius:2px;"></div>
+        </div>
+        <div style="width:72px;text-align:right;font-size:9px;font-weight:700;color:${over?'#dc2626':'#15803d'};">€${c.spesa} / €${c.budget}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Clienti
+  const clientsEl = document.getElementById('fin-clients');
+  if (clientsEl) {
+    clientsEl.innerHTML = FIN_DATA.clients.map(c => `
+      <div style="display:flex;justify-content:space-between;padding:4px 8px;background:var(--surface2);border-radius:4px;border-left:2px solid #0369a1;">
+        <span style="font-weight:700;">${c.name}</span>
+        <span style="color:#0369a1;font-weight:800;">€${c.total.toLocaleString('it-IT')}</span>
+      </div>`).join('');
+  }
+}
+
+function saveLeaNotes() {
+  const el = document.getElementById('lea-notes');
+  if (el) { const s = loadState(); s.leaNotes = el.textContent; localStorage.setItem('nico_dash_v4', JSON.stringify({...s})); }
+}
+
+function loadLeaNotes() {
+  try { const s = JSON.parse(localStorage.getItem('nico_dash_v4')||'{}'); return s.leaNotes || 'Mer 27 mag — Nico a Milano (Ferragamo), Lea con la nonna.'; } catch(e){ return ''; }
+}
+
+// ============================================================
+// HEADER / TODAY
+// ============================================================
+function isInShootWeek() {
+  const now = new Date();
+  const d = now.getDate(), m = now.getMonth();
+  return m === 4 && d >= 26 && d <= 28;
+}
+
+function renderHeader() {
+  const now = new Date();
+  const dow = now.getDay();
+  document.getElementById('hdr-date').textContent = `${DAYS_IT[dow]} ${now.getDate()} ${MONTHS_IT[now.getMonth()]} ${now.getFullYear()}`;
+  if (isInShootWeek()) {
+    document.getElementById('hdr-gym').textContent = '🎬 In set — Ferragamo FW26';
+    document.getElementById('hdr-gym').style.color = '#d97706';
+  } else {
+    const plan = DAY_PLANS[dow];
+    document.getElementById('hdr-gym').textContent = plan.gym;
+    document.getElementById('hdr-gym').style.color = (dow === 3 || dow === 6 || dow === 0) ? '#a16207' : '#1d4ed8';
+  }
+
+  const strip = document.getElementById('today-strip');
+  if (isInShootWeek()) {
+    const today = new Date();
+    const d = today.getDate();
+    let blocks = [];
+    if (d === 26) blocks = [{t:'07:50 Frecciarossa',l:'🚂 Roma→Milano + Location Scout con Johnny'}];
+    else if (d === 27) blocks = [{t:'tutto il giorno',l:'🎥 Fitting + Tech Recce + Still Life'}];
+    else if (d === 28) blocks = [{t:'07:00 call',l:'🎥 SHOOT — Main Photo + Collateral'}];
+    strip.innerHTML = `<span class="today-label">Oggi</span>` + blocks.map(b => `<div class="today-block"><span class="t">${b.t}</span>${b.l}</div>`).join('');
+  } else {
+    const plan = DAY_PLANS[dow];
+    strip.innerHTML = `<span class="today-label">Oggi</span>` + plan.blocks.map(b => `<div class="today-block"><span class="t">${b.t}</span>${b.l}</div>`).join('');
+  }
+}
+
+// ============================================================
+// CAMPAIGN DAYS
+// ============================================================
+function renderCampaignDays() {
+  const today = new Date();
+  const container = document.getElementById('campaign-days');
+  container.innerHTML = FERRAGAMO_DAYS.map((d, i) => {
+    const dayNum = 26 + i;
+    const isToday = today.getDate() === dayNum && today.getMonth() === 4;
+    return `<div class="cb-day ${isToday ? 'today' : ''}">
+      <div class="cb-day-date">${d.date}</div>
+      <div class="cb-day-label">${d.label}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// PROJECTS
+// ============================================================
+function renderProjects() {
+  document.getElementById('projects-grid').innerHTML = curProj.map((p, i) => `
+    <div class="card project-card ${p.cc}">
+      <div class="proj-name" contenteditable="true" onblur="upProj(${i},'name',this.textContent)">${p.name}</div>
+      <div class="proj-aka"  contenteditable="true" onblur="upProj(${i},'aka',this.textContent)">${p.aka}</div>
+      <div class="badge ${p.bc}" contenteditable="true" onblur="upProj(${i},'badge',this.textContent)">${p.badge}</div>
+      <div class="proj-desc" contenteditable="true" onblur="upProj(${i},'desc',this.textContent)">${p.desc}</div>
+      <div class="proj-meta" contenteditable="true" onblur="upProj(${i},'meta',this.textContent)">${p.meta}</div>
+      <div class="proj-next-label">→ Prossima azione</div>
+      <div class="proj-next" contenteditable="true" onblur="upProj(${i},'next',this.textContent)">${p.next}</div>
+    </div>`).join('');
+}
+function upProj(i, f, v) { curProj[i][f] = v.trim(); saveState(); }
+
+// ============================================================
+// SCHEDULE
+// ============================================================
+const SCH_MAP = {
+  gym:     { cls:'s-gym',      lbl:'Palestra' },
+  corpo:   { cls:'s-corpo',    lbl:'Corpo lib.' },
+  threads: { cls:'s-threads',  lbl:'Threads' },
+  trippa:  { cls:'s-trippa',   lbl:'La Trippa' },
+  epilogo: { cls:'s-epilogo',  lbl:'Epilogo' },
+  presidio:{ cls:'s-presidio', lbl:'Presidio' },
+  contacts:{ cls:'s-contacts', lbl:'Contatti' },
+  pausa:   { cls:'s-pausa',    lbl:'Pausa' },
+  free:    { cls:'s-free',     lbl:'Libero' },
+};
+function renderSchedule() {
+  const today = new Date().getDay();
+  const dayNames = ['LUN','MAR','MER','GIO','VEN','SAB'];
+  let html = '<div class="sch-time"></div>';
+  dayNames.forEach((d, ci) => {
+    const isT = (ci + 1) === today;
+    html += `<div class="sch-th" style="${isT?'color:#1d4ed8;':''}">${d}${isT?' ◀':''}</div>`;
+  });
+  SCHEDULE_ROWS.forEach(row => {
+    html += `<div class="sch-time">${row.time}</div>`;
+    row.blocks.forEach((b, ci) => {
+      const isT = (ci + 1) === today;
+      const m = SCH_MAP[b] || { cls:'s-free', lbl:b };
+      html += `<div class="sch-block ${m.cls}" style="${isT?'box-shadow:0 0 0 1.5px #2563eb;':'opacity:.82'}">${m.lbl}</div>`;
+    });
+  });
+  document.getElementById('sch-grid').innerHTML = html;
+}
+
+// ============================================================
+// CONTACTS
+// ============================================================
+const STATUS_ORDER = { urgente:0, inviato:1, incontro:2, attivare:3, standby:4 };
+const STATUS_LABEL = { urgente:'🔴 Urgente', inviato:'📨 Inviato', incontro:'🤝 Incontro', attivare:'⏳ Da attivare', standby:'💤 Stand-by' };
+let curFilter = 'all';
+
+function renderUrgente() {
+  const urg = curCont.filter(c => c.status === 'urgente');
+  const el = document.getElementById('urgente-alert');
+  if (!el) return;
+  if (urg.length > 0) {
+    el.innerHTML = `<div class="urgente-alert">⚠️ AZIONE IMMEDIATA: ${urg.map(c => `<strong>${c.name}</strong>`).join(', ')} — in attesa di materiale</div>`;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function renderContacts() {
+  renderUrgente();
+  const sorted = [...curCont].map((c,i) => ({...c, origIdx:i}))
+    .sort((a,b) => (STATUS_ORDER[a.status]||99) - (STATUS_ORDER[b.status]||99));
+  const filtered = curFilter === 'all' ? sorted : sorted.filter(c => c.status === curFilter);
+  document.getElementById('ctbody').innerHTML = filtered.map(c => {
+    const i = c.origIdx;
+    const stKey = c.status || 'attivare';
+    const pKey = c.prio === 'ALTA' ? 'high' : c.prio === 'MED' ? 'med' : 'low';
+    return `<tr>
+      <td>
+        <div class="c-name" contenteditable="true" onblur="upCont(${i},'name',this.textContent)">${c.name}</div>
+        <div class="c-sub"  contenteditable="true" onblur="upCont(${i},'sub',this.textContent)">${c.sub || '—'}</div>
+      </td>
+      <td><span class="c-dot" style="background:${PCOLS[c.project]||'#999'}"></span><span contenteditable="true" onblur="upCont(${i},'project',this.textContent)" style="font-size:11px;font-weight:700;">${c.project}</span></td>
+      <td><div contenteditable="true" onblur="upCont(${i},'role',this.textContent)" style="font-size:11px;">${c.role}</div></td>
+      <td>
+        <span class="st st-${stKey}" style="cursor:pointer" onclick="cycleStatus(${i})" title="clicca per cambiare">${STATUS_LABEL[stKey]||stKey}</span>
+      </td>
+      <td><span class="p-${pKey}" contenteditable="true" onblur="upCont(${i},'prio',this.textContent)">${c.prio}</span></td>
+      <td><span class="del-btn" onclick="delCont(${i})">✕</span></td>
+    </tr>`;
+  }).join('');
+}
+
+const STATUS_CYCLE = ['urgente','inviato','incontro','attivare','standby'];
+function cycleStatus(i) {
+  const cur = curCont[i].status || 'attivare';
+  const idx = STATUS_CYCLE.indexOf(cur);
+  curCont[i].status = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+  saveState(); renderContacts();
+}
+
+function filterContacts(st, el) {
+  curFilter = st;
+  document.querySelectorAll('.ct-filter').forEach(f => f.classList.remove('active'));
+  el.classList.add('active');
+  renderContacts();
+}
+
+function upCont(i, f, v) { curCont[i][f] = v.trim(); saveState(); }
+function delCont(i) { curCont.splice(i,1); saveState(); renderContacts(); }
+function addContact() {
+  curCont.push({ id:Date.now(), name:'Nuovo contatto', sub:'', project:'THREADS', role:'da inserire', prio:'MED', status:'attivare' });
+  saveState(); renderContacts();
+  setTimeout(() => { const rows = document.querySelectorAll('#ctbody tr'); if(rows.length){ const el=rows[rows.length-1].querySelector('[contenteditable]'); if(el){el.focus();document.execCommand('selectAll',false,null);}}}, 40);
+}
+
+// ============================================================
+// CHECKLIST
+// ============================================================
+function renderChecklist() {
+  document.getElementById('campaign-checklist').innerHTML = curCheck.map((c, i) => `
+    <li>
+      <div class="check-box ${c.done?'done':''}" onclick="toggleCheck(${i})"></div>
+      <span class="check-text ${c.done?'done':''}" contenteditable="true" onblur="upCheck(${i},'text',this.textContent)">${c.text}</span>
+      <span class="check-tag">${c.tag}</span>
+      <span class="del-btn" onclick="delCheck(${i})">✕</span>
+    </li>`).join('');
+}
+function toggleCheck(i) { curCheck[i].done = !curCheck[i].done; saveState(); renderChecklist(); }
+function upCheck(i, f, v) { curCheck[i][f] = v.trim(); saveState(); }
+function delCheck(i) { curCheck.splice(i,1); saveState(); renderChecklist(); }
+function addCheckItem(e) {
+  if (e.key !== 'Enter') return;
+  const val = e.target.value.trim();
+  if (!val) return;
+  curCheck.push({ id:Date.now(), text:val, done:false, tag:'To-do' });
+  saveState(); renderChecklist();
+  e.target.value = '';
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderHeader();
+renderCampaignDays();
+renderProjects();
+renderSchedule();
+renderContacts();
+renderChecklist();
+renderLea();
+renderFinanze();
+const leaNotesEl = document.getElementById('lea-notes');
+if (leaNotesEl) leaNotesEl.textContent = loadLeaNotes();
+</script>
+</body>
+</html>
